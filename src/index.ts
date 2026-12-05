@@ -223,20 +223,39 @@ async function noticeAtri(options: CommonOptions) {
 }
 
 /**
- * Turbo: https://sct.ftqq.com/
+ * Max: https://doc.max.ft07.com/
  * V3: https://sc3.ft07.com/
+ * Turbo: https://sct.ftqq.com/
  */
 async function noticeServerChan(options: CommonOptions) {
   checkParameters(options, ['token', 'content']);
+  const token = options.token.trim();
+  if (!token) {
+    throw new Error('token is required');
+  }
   let url: string;
   let param: URLSearchParams;
-  if (options.token.startsWith('sctp')) {
-    url = `https://${options.token.match(/^sctp(\d+)t/)[1]}.push.ft07.com/send`;
+  if (token.startsWith('scx-')) {
+    const match = token.match(/^scx-([1-9][0-9]{0,19})-(.+)$/);
+    if (!match) {
+      throw new Error('Invalid ServerChan Max sendkey format');
+    }
+    url = `https://${match[1]}.max.ft07.com`;
     param = new URLSearchParams({
       title: options.title || getTitle(options.content),
       desp: options.content,
     });
-  } else if (options.token.substring(0, 3).toLowerCase() === 'sct') {
+  } else if (token.startsWith('sctp')) {
+    const match = token.match(/^sctp(\d+)t/);
+    if (!match) {
+      throw new Error('Invalid ServerChan V3 sendkey format');
+    }
+    url = `https://${match[1]}.push.ft07.com/send`;
+    param = new URLSearchParams({
+      title: options.title || getTitle(options.content),
+      desp: options.content,
+    });
+  } else if (token.substring(0, 3).toLowerCase() === 'sct') {
     url = 'https://sctapi.ftqq.com';
     param = new URLSearchParams({
       title: options.title || getTitle(options.content),
@@ -249,7 +268,7 @@ async function noticeServerChan(options: CommonOptions) {
       desp: options.content,
     });
   }
-  const response = await axios.post(`${url}/${options.token}.send`, param.toString(), {
+  const response = await axios.post(`${url}/${token}.send`, param.toString(), {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
   });
   return response.data;
